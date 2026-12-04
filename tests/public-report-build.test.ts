@@ -20,3 +20,15 @@ test('historical cutoff excludes future payments',()=>{
 test('report rejects amounts exceeding approved activity budget',()=>{
  assert.throws(()=>buildCurrentReport([activity('a','P01',100,90)],[{activity_id:'a',paid_on:'2026-11-12',amount:15}],'2026-11-12'));
 });
+
+test('activity ledger reconciles 150000 budget with paid, confirmed savings and available funds',()=>{
+ const a=activity('FY2570-R32','P03',150000,100000);
+ const s=[{activity_id:a.id,amount:20000,confirmed_on:'2026-11-16'}];
+ const report=buildCurrentReport([a],[],'2026-12-04',[],s)!;
+ const row=report.activities[0];
+ assert.deepEqual([row.budget,row.disbursed,row.po,row.savings,row.available],[150000,100000,0,20000,30000]);
+ assert.equal(row.disbursed+row.po+row.savings!+row.available!,row.budget);
+ assert.equal(report.projects[0].savings,20000);
+ const earlier=buildCurrentReport([a],[],'2026-11-15',[],s)!;
+ assert.equal(earlier.activities[0].savings,0);assert.equal(earlier.activities[0].available,50000);
+});

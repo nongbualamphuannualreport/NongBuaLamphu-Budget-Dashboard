@@ -28,7 +28,7 @@ const cleanName=(name:string)=>name.replace(/^\s*กิจกรรม(?:ย่�
 function sum(rows:Row[],field:'budget'|'po'|'disbursed'|'remaining'){return rows.reduce((total,row)=>total+(Number(row[field])||0),0);}
 function Amounts({budget,po,paid,remaining,savings=0,available}:{budget:number;po:number;paid:number;remaining:number;savings?:number;available?:number}){
   const usable=available??Math.round((remaining-po-savings)*100)/100;
-  return <div className="ph-amounts"><span><small>งบประมาณ</small><strong>{money(budget)}</strong></span><span><small>PO</small><strong className="ph-po">{money(po)}</strong></span><span><small>เบิกจ่ายแล้ว</small><strong className="ph-paid">{money(paid)}</strong></span><span><small>คงเหลือที่ใช้ได้</small><strong>{money(usable)}</strong></span><span><small>ร้อยละ</small><strong>{percentTH(paid,budget)}%</strong></span></div>;
+  return <div className="ph-amounts"><span><small>งบประมาณ</small><strong>{money(budget)}</strong></span><span><small>PO</small><strong className="ph-po">{money(po)}</strong></span><span><small>เบิกจ่ายแล้ว</small><strong className="ph-paid">{money(paid)}</strong></span><span><small>เงินเหลือจ่าย</small><strong className={savings>0?"ph-saving-value has-saving":"ph-saving-value"}>{money(savings)}</strong></span><span><small>คงเหลือที่ใช้ได้</small><strong>{money(usable)}</strong></span><span><small>ร้อยละ</small><strong>{percentTH(paid,budget)}%</strong></span></div>;
 }
 function Activity({row,nested,open,onClick}:{row:Row;nested:boolean;open:boolean;onClick:()=>void}){
   const key=String(sourceRow(row));
@@ -39,7 +39,7 @@ function Activity({row,nested,open,onClick}:{row:Row;nested:boolean;open:boolean
     <button type="button" className="ph-activity-trigger" onClick={onClick} aria-expanded={open}>
       {open?<ChevronDown size={18}/>:<ChevronRight size={18}/>}
       <div className="ph-activity-title"><span>{nested?'กิจกรรมย่อย':'กิจกรรม'}</span><strong>{cleanName(row.activity??row.name??'ไม่ระบุชื่อกิจกรรม')}</strong><small>หน่วยดำเนินการ: {row.agency||detail?.agencyFullName||'ไม่ระบุ'}</small></div>
-      <div className="ph-activity-quick"><b>ยอดผูกพัน {money(row.po)} บาท</b><small>เบิกจ่าย {money(row.disbursed)} บาท · {percentTH(row.disbursed,row.budget)}%</small></div>
+      <div className="ph-activity-quick"><b>ยอดผูกพัน {money(row.po)} บาท</b><small>เบิกจ่าย {money(row.disbursed)} บาท · {percentTH(row.disbursed,row.budget)}%</small>{(row.savings??0)>0&&<small className="ph-saving-value has-saving">เงินเหลือจ่าย {money(row.savings??0)} บาท · คงเหลือที่ใช้ได้ {money(row.available??(row.remaining-row.po-(row.savings??0)))} บาท</small>}</div>
     </button>
     {open&&<div className="ph-activity-detail">
       <Amounts budget={row.budget} po={row.po} paid={row.disbursed} remaining={row.remaining} savings={row.savings} available={row.available}/>
@@ -95,7 +95,7 @@ export function ProjectHierarchy({report,search,mode='all'}:{report:Disbursement
         <button type="button" className="ph-project-trigger" onClick={()=>setOpened(expanded&&!q?'':code)} aria-expanded={expanded}>
           <span className="ph-project-number">{code.replace('P','')}</span>
           <div className="ph-project-name"><strong>{project.name}</strong><small>{nodes.length} กิจกรรมหลัก/รายการ · {rows.length} กิจกรรมและกิจกรรมย่อย</small></div>
-          <div className="ph-project-money"><small>งบประมาณรวม</small><b>{money(project.budget)} บาท</b><small>PO {money(project.po)} บาท · เบิกจ่าย {money(project.disbursed)} บาท ({percentTH(project.disbursed,project.budget)}%)</small></div>
+          <div className="ph-project-money"><small>งบประมาณรวม</small><b>{money(project.budget)} บาท</b><small>PO {money(project.po)} บาท · เบิกจ่าย {money(project.disbursed)} บาท ({percentTH(project.disbursed,project.budget)}%)</small>{(project.savings??0)>0&&<small className="ph-saving-value has-saving">เงินเหลือจ่าย {money(project.savings??0)} บาท</small>}</div>
           {expanded?<ChevronDown className="ph-chevron" size={22}/>:<ChevronRight className="ph-chevron" size={22}/>}
         </button>
         {expanded&&<div className="ph-project-body">
@@ -111,7 +111,7 @@ export function ProjectHierarchy({report,search,mode='all'}:{report:Disbursement
                 <b>{money(sum(group.children,'budget'))} บาท</b>
               </button>
               {groupOpen&&<div className="ph-group-body">
-                <div className="ph-group-totals"><span>PO {money(sum(group.children,'po'))} บาท · เบิกจ่ายแล้ว {money(sum(group.children,'disbursed'))} บาท</span><span>คงเหลือที่ใช้ได้ {money(group.children.reduce((n,r)=>n+(r.available??(r.remaining-r.po-(r.savings??0))),0))} บาท</span></div>
+                <div className="ph-group-totals"><span>PO {money(sum(group.children,'po'))} บาท · เบิกจ่ายแล้ว {money(sum(group.children,'disbursed'))} บาท</span><span>เงินเหลือจ่าย {money(group.children.reduce((n,r)=>n+Number(r.savings??0),0))} บาท</span><span>คงเหลือที่ใช้ได้ {money(group.children.reduce((n,r)=>n+(r.available??(r.remaining-r.po-(r.savings??0))),0))} บาท</span></div>
                 {group.children.map(child=>{const id=String(child.code??child.activity);return <Activity key={id} row={child} nested open={openedActivity===id||!!q} onClick={()=>setOpenedActivity(openedActivity===id?'':id)}/>;})}
               </div>}
             </section>;
@@ -125,7 +125,7 @@ export function ProjectHierarchy({report,search,mode='all'}:{report:Disbursement
       <p>แสดงตามแหล่งงบประมาณโดยไม่นำมารวมในจำนวนโครงการหลัก</p>
       {extraProjects.map(p=><div className="ph-extra-row" key={p.code}>
         <div><strong>{p.code} · {p.name}</strong><small>{transferredProject(String(p.code))?'จัดสรรจากเงินโอนเปลี่ยนแปลง':'โครงการเพิ่มเติมที่มีอยู่เดิม'}</small></div>
-        <div><b>{money(p.budget)} บาท</b><small>PO {money(p.po)} · เบิกจ่าย {money(p.disbursed)} · คงเหลือใช้ได้ {money(p.available??(p.remaining-p.po-(p.savings??0)))}</small></div>
+        <div><b>{money(p.budget)} บาท</b><small>PO {money(p.po)} · เบิกจ่าย {money(p.disbursed)} · เงินเหลือจ่าย {money(p.savings??0)} · คงเหลือใช้ได้ {money(p.available??(p.remaining-p.po-(p.savings??0)))}</small></div>
       </div>)}
     </section>}
     {mode==='all'&&reserve&&<Link className="ph-reserve ph-reserve-link" href="/reserve"><Wallet size={21}/><div><strong>เงินคงเหลือจากการโอนเปลี่ยนแปลง</strong><p>กองเงินแยกสำหรับสร้างโครงการใหม่ · ดูยอดที่จัดสรรไปแล้วและเงินคงเหลือ</p></div><b>{money(reserve.budget)} บาท</b><ChevronRight size={19}/></Link>}
