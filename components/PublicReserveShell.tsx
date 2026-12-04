@@ -15,7 +15,7 @@ export function PublicReserveShell({children}:{children:ReactNode}){
  <div className="ds-sidebar-group">เงินเหลือจ่ายและเงินโอน</div>
  <Link href="/?view=savings" className="ds-sidebar-link" title="เงินเหลือจ่ายจากโครงการ" onClick={()=>setMenuOpen(false)}><PiggyBank size={19}/><span>เงินเหลือจ่ายจากโครงการ</span></Link>
  <Link href="/reserve" className="ds-sidebar-link active" title="เงินคงเหลือจากการโอนเปลี่ยนแปลง" aria-current="page" onClick={()=>setMenuOpen(false)}><Wallet size={19}/><span>เงินคงเหลือจากการโอนเปลี่ยนแปลง</span></Link>
- <div className="ds-sidebar-group">นำเสนอข้อมูล</div><Link href="/presentation" className="ds-sidebar-link" title="จอนำเสนอผู้บริหาร"><BarChart3 size={19}/><span>จอนำเสนอผู้บริหาร</span></Link><div className="ds-sidebar-group">สำหรับเจ้าหน้าที่</div>
+ <div className="ds-sidebar-group">นำเสนอข้อมูล</div><Link href="/presentation" className="ds-sidebar-link" title="จอนำเสนอข้อมูล"><BarChart3 size={19}/><span>จอนำเสนอข้อมูล</span></Link><div className="ds-sidebar-group">สำหรับเจ้าหน้าที่</div>
  
  <Link href="/admin" className="ds-sidebar-link" title="ระบบสำหรับเจ้าหน้าที่" onClick={()=>setMenuOpen(false)}><LockKeyhole size={19}/><span>ระบบสำหรับเจ้าหน้าที่</span></Link>
  </aside>
