@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { DisbursementReport, DisbursementRow } from '@/lib/disbursement';
 import { moneyTH, percentTH } from '@/lib/disbursement';
-import { BarChart3, CalendarDays, LockKeyhole, RefreshCw, Search, Menu, X, PanelLeftClose, PanelLeftOpen, LayoutDashboard, FolderTree, ListTree, FolderPlus, Wallet, PiggyBank, ChevronRight } from 'lucide-react';
+import { BarChart3, CalendarDays, CircleUserRound, RefreshCw, Search, Grid2X2,X, PanelLeftClose, PanelLeftOpen, LayoutDashboard, FolderTree, ListTree, FolderPlus, Wallet, PiggyBank, ChevronRight } from 'lucide-react';
 
 import { ProjectHierarchy } from './ProjectHierarchy';
 
@@ -57,7 +57,7 @@ export function DisbursementDashboard(){
   return <main className="ds-wrap">
     <div className={'ds-screen ds-shell'+(menuCollapsed?' ds-shell-collapsed':'')}>
       {menuOpen&&<button className="ds-sidebar-backdrop" aria-label="ปิดเมนู" onClick={()=>setMenuOpen(false)}/>}
-      <aside className={'ds-sidebar'+(menuOpen?' ds-sidebar-open':'')} aria-label="เมนูรายงานงบประมาณ">
+      <aside id="public-budget-navigation" className={'ds-sidebar'+(menuOpen?' ds-sidebar-open':'')} aria-label="เมนูรายงานงบประมาณ">
         <div className="ds-sidebar-head"><span className="ds-mark">นภ</span><div className="ds-sidebar-brand"><strong>รายงานงบประมาณ</strong><small>ปีงบประมาณ พ.ศ. 2570</small></div><button type="button" className="ds-sidebar-collapse" onClick={()=>setMenuCollapsed(v=>!v)} aria-label={menuCollapsed?"ขยายเมนูด้านซ้าย":"ย่อเมนูด้านซ้าย"} title={menuCollapsed?"ขยายเมนู":"ย่อเมนู"} aria-expanded={!menuCollapsed}>{menuCollapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button><button type="button" className="ds-sidebar-close" onClick={()=>setMenuOpen(false)} aria-label="ปิดเมนู"><X size={19}/></button></div>
         <div className="ds-sidebar-group">ภาพรวมและโครงการ</div>
         {navItems.slice(0,4).map(({id,label,Icon})=><button key={id} className={'ds-sidebar-link'+(view===id?' active':'')} onClick={()=>selectView(id)} aria-current={view===id?'page':undefined} title={label}><Icon size={19}/><span>{label}</span></button>)}
@@ -65,12 +65,12 @@ export function DisbursementDashboard(){
         <button type="button" className={'ds-sidebar-link'+(view==='savings'?' active':'')} aria-current={view==='savings'?'page':undefined} title="เงินเหลือจ่ายจากโครงการ" onClick={()=>selectView('savings')}><PiggyBank size={19}/><span>เงินเหลือจ่ายจากโครงการ</span></button>
         <Link className="ds-sidebar-link" href="/reserve"><Wallet size={19}/><span>เงินคงเหลือจากการโอนเปลี่ยนแปลง</span></Link>
         <div className="ds-sidebar-group">นำเสนอข้อมูล</div><Link href="/presentation" className="ds-sidebar-link" title="จอนำเสนอข้อมูล"><BarChart3 size={19}/><span>จอนำเสนอข้อมูล</span></Link><div className="ds-sidebar-group">สำหรับเจ้าหน้าที่</div>
-        <Link className="ds-sidebar-link" href="/admin"><LockKeyhole size={19}/><span>ระบบสำหรับเจ้าหน้าที่</span></Link>
+        <Link className="ds-sidebar-link" href="/admin"><CircleUserRound size={19}/><span>ระบบสำหรับเจ้าหน้าที่</span></Link>
       </aside>
       <div className="ds-shell-main">
-      <header className="ds-top"><div className="ds-top-inner"><div className="ds-menu-controls"><button type="button" className="ds-menu-mobile" aria-label="เปิดเมนูด้านซ้าย" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)}><Menu size={21}/><span>เมนู</span></button></div>
-        <div className="ds-brand"><span className="ds-mark">นภ</span><div><strong>รายงานผลการเบิกจ่ายงบประมาณ</strong><small>จังหวัดหนองบัวลำภู · ปีงบประมาณ พ.ศ. 2570</small></div></div>
-        <nav><Link href="/admin"><LockKeyhole size={15}/> เข้าสู่ระบบเจ้าหน้าที่</Link></nav>
+      <header className="ds-top"><div className="ds-top-inner">
+        <div className="ds-brand"><span className="ds-mark">นภ</span><div><strong className="ds-brand-desktop">รายงานผลการเบิกจ่ายงบประมาณ</strong><strong className="ds-brand-mobile">จังหวัดหนองบัวลำภู</strong><small className="ds-brand-desktop">จังหวัดหนองบัวลำภู · ปีงบประมาณ พ.ศ. 2570</small><small className="ds-brand-mobile">รายงานงบประมาณ พ.ศ. 2570</small></div></div>
+        <nav><Link href="/admin" aria-label="เข้าสู่ระบบเจ้าหน้าที่" title="เข้าสู่ระบบเจ้าหน้าที่"><CircleUserRound size={20}/> <span className="ds-brand-desktop">เข้าสู่ระบบเจ้าหน้าที่</span><span className="ds-brand-mobile">เจ้าหน้าที่</span></Link></nav>
       </div></header>
       <div className="ds-content"><div className="v2-stage-notice" role="status"><strong>ระบบทดลองใช้งาน</strong><span>ดูข้อมูลได้ แต่ยังไม่สามารถบันทึกหรือแก้ไขข้อมูล</span></div>
         {view==='overview'&&<section className="ds-hero">
@@ -123,7 +123,7 @@ export function DisbursementDashboard(){
             <p className="ds-footnote">ข้อมูล ณ {thaiDate(report.as_of_date)}</p>
           </section>}
         </>}
-        <nav className="v2-bottom-nav" aria-label="เมนูลัดมือถือ"><button className={view==='overview'?'v2-current':''} onClick={()=>selectView('overview')}><LayoutDashboard size={21}/><span>ภาพรวม</span></button><button className={['projects','activities','extras'].includes(view)?'v2-current':''} onClick={()=>selectView('projects')}><FolderTree size={21}/><span>โครงการ</span></button><button className={view==='savings'?'v2-current':''} onClick={()=>selectView('savings')}><PiggyBank size={21}/><span>เหลือจ่าย</span></button><button onClick={()=>setMenuOpen(true)}><Menu size={21}/><span>เพิ่มเติม</span></button></nav><footer className="ds-footer"><span>© จังหวัดหนองบัวลำภู · ระบบรายงานผลการเบิกจ่ายปีงบประมาณ พ.ศ. 2570</span><span>ข้อมูลจำแนกตามโครงการและกิจกรรม</span></footer>
+        <nav className="v2-bottom-nav" aria-label="เมนูลัดมือถือ"><button className={view==='overview'?'v2-current':''} onClick={()=>selectView('overview')}><LayoutDashboard size={21}/><span>ภาพรวม</span></button><button className={['projects','activities','extras'].includes(view)?'v2-current':''} onClick={()=>selectView('projects')}><FolderTree size={21}/><span>โครงการ</span></button><button className={view==='savings'?'v2-current':''} onClick={()=>selectView('savings')}><PiggyBank size={21}/><span>เหลือจ่าย</span></button><button type="button" aria-expanded={menuOpen} aria-controls="public-budget-navigation" onClick={()=>setMenuOpen(true)}><Grid2X2 size={21}/><span>เพิ่มเติม</span></button></nav><footer className="ds-footer"><span>© จังหวัดหนองบัวลำภู · ระบบรายงานผลการเบิกจ่ายปีงบประมาณ พ.ศ. 2570</span><span>ข้อมูลจำแนกตามโครงการและกิจกรรม</span></footer>
       </div>
       </div>
     </div>
