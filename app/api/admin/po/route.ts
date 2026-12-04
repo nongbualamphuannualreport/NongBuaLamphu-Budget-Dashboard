@@ -1,3 +1,4 @@
+import {transactionActivityError} from '@/lib/transaction-activity';
 import {userMessage} from '@/lib/user-message';
 import {STAGING_READ_ONLY,STAGING_MESSAGE} from '@/lib/staging-readonly';
 import {NextRequest,NextResponse} from 'next/server';
@@ -21,6 +22,8 @@ export async function POST(req:NextRequest){
   return fail('วันที่หรือจำนวนเงิน PO ไม่ถูกต้อง');
  if(!reference&&!note)return fail('กรุณาระบุเลขที่สัญญาหรือเหตุผล/เอกสารอ้างอิง');
  const db=serverDb();
+ const eligibility=await transactionActivityError(db,activity_id,po_on);
+ if(eligibility)return fail(eligibility.message,eligibility.status);
  const {data,error}=await db.rpc('monitor_apply_po',{
   p_activity_id:activity_id,p_date:po_on,p_amount:amount,p_kind:kind,
   p_reference:reference,p_note:note,p_actor:user.id

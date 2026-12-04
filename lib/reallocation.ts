@@ -27,3 +27,11 @@ export function reserveSummary(
  if(remaining<-.005)throw Error('จำนวนเงินที่โอนมากกว่าวงเงินจากการโอนเปลี่ยนแปลง');
  return {initial,allocated,remaining};
 }
+
+// A transfer-funded activity is usable only within its approved allocation window.
+export function activityMayReceiveTransaction(activity:Pick<MonitorActivity,'id'|'project_code'>,transfers:Pick<ReallocationTransfer,'activity_id'|'allocated_on'|'cancelled_on'>[],on:string,today:string):boolean{
+ if(activity.project_code==='RESERVE')return false;
+ const own=transfers.filter(t=>t.activity_id===activity.id);
+ if(!own.length)return !transferredProject(activity.project_code);
+ return own.some(t=>t.allocated_on<=on&&t.allocated_on<=today&&(!t.cancelled_on||(t.cancelled_on>on&&t.cancelled_on>today)));
+}

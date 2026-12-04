@@ -1,3 +1,4 @@
+import {transactionActivityError} from '@/lib/transaction-activity';
 import {userMessage} from '@/lib/user-message';
 import {STAGING_READ_ONLY,STAGING_MESSAGE} from '@/lib/staging-readonly';
 import {NextRequest,NextResponse} from 'next/server';
@@ -22,6 +23,7 @@ export async function POST(req:NextRequest){
  if(removing&&reason.length<8)return fail('กรุณาระบุเหตุผลการยกเลิกอย่างน้อย 8 ตัวอักษร');
  if(!removing&&(!validDate(confirmed_on)||!Number.isFinite(amount)||amount===null||amount<=0||!reference))return fail('กรุณากรอกยอดเงิน วันที่ยืนยัน และเลขที่เอกสารอ้างอิงให้ถูกต้อง');
  const db=serverDb();
+ if(!removing){const eligibility=await transactionActivityError(db,activity_id,String(confirmed_on));if(eligibility)return fail(eligibility.message,eligibility.status);}
  const {data,error}=await db.rpc('monitor_manage_project_saving',{
    p_action:action,p_activity_id:activity_id,p_amount:amount,
    p_confirmed_on:confirmed_on,p_reference:reference,p_note:note,

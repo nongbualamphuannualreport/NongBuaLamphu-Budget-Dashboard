@@ -1,3 +1,4 @@
+import {transactionActivityError} from '@/lib/transaction-activity';
 import {userMessage} from '@/lib/user-message';
 import {STAGING_READ_ONLY,STAGING_MESSAGE} from '@/lib/staging-readonly';
 import {NextRequest,NextResponse} from 'next/server';
@@ -96,6 +97,8 @@ export async function POST(req:NextRequest){
   if(paid_on<'2026-11-10'||paid_on>'2027-09-30')return bad('วันที่ต้องอยู่ระหว่าง 10 พ.ย. 2569 ถึง 30 ก.ย. 2570');
   const a=await db.from('monitor_activities').select('*').eq('id',activity_id).maybeSingle();
   if(a.error||!a.data)return bad('ไม่พบกิจกรรมย่อย',404);
+  const eligibility=await transactionActivityError(db,activity_id,paid_on);
+  if(eligibility)return bad(eligibility.message,eligibility.status);
   const all=await db.from('monitor_entries').select('id,paid_on,amount').eq('activity_id',activity_id).limit(20001);
   if(all.error)return bad(all.error.message,500);
   if((all.data??[]).length>20000)return bad('รายการมากเกินขอบเขตการตรวจสอบ',422);

@@ -142,3 +142,5 @@ body.budget-v2{--v2-pink:var(--nb-primary);--v2-dark:var(--nb-heading);--v2-soft
 
 /* Keep the safety notice in preview, never on the live site. */
 body[data-budget-mode="live"] .v2-stage-notice,body[data-budget-mode="live"] .v2-preview-only{display:none!important}
+
+.ds-data-notice{font-size:13px;color:var(--nb-muted);line-height:1.5;margin:8px 0 12px}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {effectiveActivities,reserveSummary,coreProject,additionalProject,transferredProject} from '../lib/reallocation';
+import {effectiveActivities,reserveSummary,coreProject,additionalProject,transferredProject,activityMayReceiveTransaction} from '../lib/reallocation';
 import {buildCurrentReport} from '../lib/public-report-build';
 const a=(code:string,budget:number,id=code)=>({id,project_code:code,project_name:code,name:code,agency:'',budget,baseline_disbursed:0,baseline_date:'2026-11-10',fiscal_year:2570,source_row:code==='RESERVE'?0:10});
 test('core ten, legacy P11 and transfers have distinct classification',()=>{
@@ -37,4 +37,15 @@ test('future allocated or cancelled P11 must not inflate historical total',()=>{
   assert.equal(effective.some(x=>x.id==='p11'),false);
   assert.equal(effective.reduce((n,x)=>n+x.budget,0),52672780);
  }
+});
+
+test('financial transactions exclude unallocated reserve and cancelled or future transfers',()=>{
+ const today='2026-12-04'; const on='2026-11-16';
+ assert.equal(activityMayReceiveTransaction(a('P01',100),[],on,today),true);
+ assert.equal(activityMayReceiveTransaction(a('RESERVE',100),[],on,today),false);
+ assert.equal(activityMayReceiveTransaction(a('P11',100),[],on,today),false);
+ const tr={activity_id:'P11',allocated_on:'2026-11-13',cancelled_on:null};
+ assert.equal(activityMayReceiveTransaction(a('P11',100),[tr],on,today),true);
+ assert.equal(activityMayReceiveTransaction(a('P11',100),[tr],'2026-11-12',today),false);
+ assert.equal(activityMayReceiveTransaction(a('P11',100),[{...tr,cancelled_on:'2026-11-20'}],on,today),false);
 });

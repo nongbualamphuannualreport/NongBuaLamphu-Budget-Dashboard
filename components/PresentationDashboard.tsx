@@ -60,6 +60,7 @@ export function PresentationDashboard(){
   <div className="present-title"><div><span className="present-eyebrow"><BarChart3 size={16}/> จอนำเสนอข้อมูล</span><h2>ภาพรวมงบประมาณจังหวัดหนองบัวลำภู</h2><p>ติดตามผลการเบิกจ่าย การผูกพัน และเงินคงเหลือในภาพเดียว</p></div><div className="present-dateinfo"><strong>{r?'ข้อมูล ณ '+dateTH(r.as_of_date):'ปีงบประมาณ 2570'}</strong><span><span className="v2-preview-only">ระบบทดลอง · </span>{busy?'กำลังโหลดข้อมูล':loadedAt?'อัปเดต '+loadedAt+' น.':'รอข้อมูล'}</span></div></div>
   {error&&<div className="present-alert" role="alert">{error}{data?' · กำลังแสดงข้อมูลที่โหลดสำเร็จครั้งก่อน':''}</div>}
   {data?.preview&&<div className="present-alert">กำลังแสดงข้อมูลอ้างอิง ไม่ใช่ข้อมูลล่าสุด</div>}
+  {date&&<div className="present-alert">รายงานย้อนหลังคำนวณจากรายการที่ปรับปรุงล่าสุดตามวันที่เลือก</div>}
   {!r?<section className="present-empty" aria-live="polite">{busy?'กำลังโหลดรายงานงบประมาณ…':'ไม่พบข้อมูลรายงาน กรุณาเลือกวันที่หรืออัปเดตอีกครั้ง'}</section>:<>
   <section className="present-metrics" aria-label="ยอดสรุปงบประมาณ">{metrics.map(({label,n,Icon},i)=><article key={label} className="present-metric" {...tipProps(metricTip(label,n))}><div className={'present-icon pi-'+i}><Icon size={22}/></div><div><span>{label}</span><strong>{money(n)}</strong><small>บาท · {pct(n,budget).toFixed(2)}%</small></div></article>)}</section>
   <section className="present-charts">

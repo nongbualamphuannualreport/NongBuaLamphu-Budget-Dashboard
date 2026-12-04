@@ -86,6 +86,8 @@ export function DisbursementDashboard(){
             {date&&<label>ข้อมูล ณ หรือก่อน <input aria-label="วันที่ย้อนหลัง" type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>}
             <button className="ds-icon-btn" onClick={()=>{setDate('');setReload(v=>v+1);}} title="รีเฟรชข้อมูลล่าสุด"><RefreshCw size={15}/> แสดงข้อมูลล่าสุด</button></div>
         </div>
+        {!loading&&!error&&preview&&<p className="ds-data-notice" role="status">กำลังแสดงข้อมูลอ้างอิง ไม่ใช่ข้อมูลล่าสุด</p>}
+        {date&&<p className="ds-data-notice">รายงานย้อนหลังคำนวณจากรายการที่ปรับปรุงล่าสุดตามวันที่เลือก</p>}
         {loading?<section className="ds-empty"><BarChart3 size={30}/><h2>กำลังโหลดข้อมูล...</h2></section>:error?<section className="ds-empty ds-error"><h2>ไม่สามารถแสดงรายงานได้</h2><p>{error}</p></section>:!report?<section className="ds-empty"><BarChart3 size={32}/><h2>ยังไม่มีข้อมูลสำหรับช่วงเวลาที่เลือก</h2><p>กรุณาเลือกวันที่อื่นหรือติดต่อเจ้าหน้าที่</p></section>:<>
           {view==='overview'&&<><section className="ds-kpis" aria-label="สรุปผลการเบิกจ่าย">
             <Metric label="งบประมาณรวม" value={moneyTH(report.totals.budget)} sub="บาท"/>
