@@ -1,4 +1,5 @@
 'use client';
+import {userMessage} from '@/lib/user-message';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import type {MonitorActivity} from '@/lib/monitor';
@@ -43,7 +44,7 @@ export function ProjectSavingDialog({activity,existing,getToken,onSaved,onClose}
    const data=await r.json();
    if(!r.ok)throw Error(data.error??'บันทึกข้อมูลไม่สำเร็จ');
    await onSaved();onClose();
-  }catch(e){setError(e instanceof Error?e.message:'ไม่สามารถทำรายการได้');}finally{setBusy(false);}
+  }catch(e){setError(userMessage(e,'ไม่สามารถทำรายการได้'));}finally{setBusy(false);}
  }
  return createPortal(<div className="mon-modal-backdrop mon-noprint" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)onClose();}}>
   <div ref={dialog} tabIndex={-1} className="mon-modal-panel mon-saving-dialog" role="dialog" aria-modal="true" aria-labelledby="saving-modal-title">

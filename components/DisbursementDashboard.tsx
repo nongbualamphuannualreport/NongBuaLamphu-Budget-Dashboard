@@ -1,4 +1,5 @@
 'use client';
+import {userMessage} from '@/lib/user-message';
 import { useEffect, useMemo, useState } from 'react';
 
 import Link from 'next/link';
@@ -39,7 +40,7 @@ export function DisbursementDashboard(){
     setLoading(true);setError('');
     fetch(date?`/api/disbursement?date=${encodeURIComponent(date)}`:'/api/disbursement',{cache:'no-store'})
       .then(async r=>{const x=await r.json();if(!r.ok)throw Error(x.error??'โหลดข้อมูลไม่สำเร็จ');if(live){setReport(x.report);setPreview(!!x.preview);}})
-      .catch(e=>{if(live){setReport(null);setError(e instanceof Error?e.message:'โหลดข้อมูลไม่สำเร็จ');}})
+      .catch(e=>{if(live){setReport(null);setError(userMessage(e,'โหลดข้อมูลไม่สำเร็จ'));}})
       .finally(()=>{if(live)setLoading(false);});
     return ()=>{live=false;};
   },[date,reload]);
@@ -71,7 +72,7 @@ export function DisbursementDashboard(){
         <div className="ds-brand"><span className="ds-mark">นภ</span><div><strong>รายงานผลการเบิกจ่ายงบประมาณ</strong><small>จังหวัดหนองบัวลำภู · ปีงบประมาณ พ.ศ. 2570</small></div></div>
         <nav><Link href="/admin"><LockKeyhole size={15}/> เข้าสู่ระบบเจ้าหน้าที่</Link></nav>
       </div></header>
-      <div className="ds-content"><div className="v2-stage-notice" role="status"><strong>ระบบทดลอง Staging</strong><span>อ่านข้อมูลเพื่อทดสอบหน้าตา · ไม่บันทึกข้อมูลการเงินจริง</span></div>
+      <div className="ds-content"><div className="v2-stage-notice" role="status"><strong>ระบบทดลองใช้งาน</strong><span>ดูข้อมูลได้ แต่ยังไม่สามารถบันทึกหรือแก้ไขข้อมูล</span></div>
         {view==='overview'&&<section className="ds-hero">
           <div className="ds-hero-text"><div className="ds-kicker"><span/> รายงานงบประมาณจังหวัด ประจำปีงบประมาณ พ.ศ. 2570</div><h1>รายงานผลการเบิกจ่ายงบประมาณ<br/><em>จังหวัดหนองบัวลำภู</em></h1>
             <p>สรุปวงเงินงบประมาณ ผลการเบิกจ่ายสะสม และยอดคงเหลือ พร้อมรายละเอียดจำแนกตามโครงการและกิจกรรมย่อย</p>

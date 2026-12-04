@@ -1,8 +1,9 @@
+import {userMessage} from '@/lib/user-message';
 import {STAGING_READ_ONLY,STAGING_MESSAGE} from '@/lib/staging-readonly';
 import {NextRequest,NextResponse} from 'next/server';
 import {isConfigured,serverDb,verifyAdmin} from '@/lib/supabase';
 export const dynamic='force-dynamic';
-const failure=(error:string,status=400)=>NextResponse.json({error},{status,headers:{'Cache-Control':'no-store'}});
+const failure=(error:string,status=400)=>{if(status>=500)console.error('Budget operation failed',error);return NextResponse.json({error:status>=500?'ไม่สามารถดำเนินการได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง':userMessage(error)},{status,headers:{'Cache-Control':'no-store'}});};
 const validDate=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(new Date(v+'T00:00:00Z').getTime())&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
 export async function POST(req:NextRequest){
  if(STAGING_READ_ONLY)return NextResponse.json({error:STAGING_MESSAGE},{status:403,headers:{'Cache-Control':'no-store'}});
@@ -22,7 +23,7 @@ export async function POST(req:NextRequest){
   const {data,error}=await db.rpc('monitor_cancel_reserve_project',{
     p_project_code:projectCode,p_cancelled_on:date,p_reason:reason,p_actor:user.id
   });
-  if(error)return failure(error.message,422);
+  if(error){console.error('Budget database operation failed',error.code,error.message);return failure(error.code==='P0001'?userMessage(error.message):'ไม่สามารถทำรายการได้ กรุณาตรวจสอบข้อมูลหรือติดต่อผู้ดูแลระบบ',422);}
   return NextResponse.json({ok:true,result:data},{headers:{'Cache-Control':'no-store'}});
  }
  if(kind!=='allocate')return failure('ไม่รู้จักคำสั่ง');
@@ -41,6 +42,6 @@ export async function POST(req:NextRequest){
   p_project_code:target,p_project_name:name,p_activity_name:activity,p_agency:agency,
   p_allocated_on:date,p_amount:amount,p_reference:reference,p_note:note,p_actor:user.id
  });
- if(error)return failure(error.message,422);
+ if(error){console.error('Budget database operation failed',error.code,error.message);return failure(error.code==='P0001'?userMessage(error.message):'ไม่สามารถทำรายการได้ กรุณาตรวจสอบข้อมูลหรือติดต่อผู้ดูแลระบบ',422);}
  return NextResponse.json({ok:true,result:data},{headers:{'Cache-Control':'no-store'}});
 }

@@ -1,3 +1,4 @@
+import {userMessage} from '@/lib/user-message';
 import {STAGING_READ_ONLY,STAGING_MESSAGE} from '@/lib/staging-readonly';
 import {NextRequest,NextResponse} from 'next/server';
 import {isConfigured,serverDb,verifyAdmin} from '@/lib/supabase';
@@ -7,7 +8,7 @@ import baseline from '@/data/monitor-baseline.json';
 export const dynamic='force-dynamic';
 async function authorize(req:NextRequest){return isConfigured()?verifyAdmin(req.headers.get('authorization')):null;}
 const unauthorized=()=>NextResponse.json({error:'กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าหน้าที่ที่มีสิทธิ์'},{status:403});
-const bad=(message:string,status=400)=>NextResponse.json({error:message},{status});
+const bad=(message:string,status=400)=>{if(status>=500)console.error('Budget operation failed',message);return NextResponse.json({error:status>=500?'ไม่สามารถดำเนินการได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง':userMessage(message)},{status,headers:{'Cache-Control':'no-store'}});};
 async function readAllEntries(db:ReturnType<typeof serverDb>){
   const rows:MonitorEntry[]=[];
   for(let offset=0;offset<20000;offset+=500){
@@ -41,7 +42,7 @@ export async function POST(req:NextRequest){
  if(STAGING_READ_ONLY)return NextResponse.json({error:STAGING_MESSAGE},{status:403,headers:{'Cache-Control':'no-store'}});
   const user=await authorize(req);if(!user)return unauthorized();
   const db=serverDb();let p:Record<string,unknown>;
-  try{p=await req.json();}catch{return bad('ข้อมูล JSON ไม่ถูกต้อง');}
+  try{p=await req.json();}catch{return bad('รูปแบบข้อมูลไม่ถูกต้อง');}
   if(p.action==='initialize'){
     const existing=await db.from('monitor_activities').select('id').limit(1);
     if(existing.error)return bad(existing.error.message,500);
@@ -130,7 +131,7 @@ export async function POST(req:NextRequest){
   if(prev){result=await db.from('monitor_entries').update(record).eq('id',id).select('*').single();}
   else{result=await db.from('monitor_entries').insert({...record,created_by:user.id}).select('*').single();}
   if(result.error){
-    if(kind==='reduction'&&result.error.code==='23514')return bad('ฐานข้อมูลยังไม่เปิดใช้งานการลดยอดเบิกจ่าย กรุณารัน SQL migration ก่อน',422);
+    if(kind==='reduction'&&result.error.code==='23514')return bad('ไม่สามารถบันทึกการลดยอดเบิกจ่ายได้ กรุณาติดต่อผู้ดูแลระบบ',422);
     return bad(result.error.message,500);
   }
   await db.from('monitor_entry_audit').insert({entry_id:result.data.id,action:prev?'update':'create',before_value:prev,after_value:result.data,by_user:user.id});

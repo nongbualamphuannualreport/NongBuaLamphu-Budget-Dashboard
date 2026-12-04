@@ -1,4 +1,5 @@
 'use client';
+import {userMessage} from '@/lib/user-message';
 
 import {useMemo,useRef,useState} from 'react';
 import {flushSync} from 'react-dom';
@@ -132,13 +133,13 @@ export function AdminPdfExport({report,mode,enabled,entries,transfers}:Props){
    pdf.save('NongBuaLamphu-Budget-2570-'+kind+'-'+report.asOf+'.pdf');
    setStatus('สร้างไฟล์ PDF สำเร็จ · '+selected.length+' หน้า');
   }catch(e){
-   setStatus('ไม่สามารถสร้าง PDF ได้: '+(e instanceof Error?e.message:'โปรดลองเปิดหลังบ้านใน Chrome หรือ Safari'));
+   setStatus(''+(userMessage(e,'โปรดลองเปิดหลังบ้านใน Chrome หรือ Safari')));
   }finally{setGenerating(null);}
  }
  const created=today();
  return <section className="mon-box apdf-controls mon-noprint">
   <div>
-   <h2>ดาวน์โหลดรายงาน PDF สำหรับผู้บริหาร</h2>
+   <h2>ดาวน์โหลดรายงาน PDF</h2>
    <p>ใช้ข้อมูลเบิกจ่าย ณ {thaiDate(report.asOf)} · {periodLabel} · เฉพาะเจ้าหน้าที่หลังเข้าสู่ระบบ</p>
   </div>
   <div className="apdf-actions">

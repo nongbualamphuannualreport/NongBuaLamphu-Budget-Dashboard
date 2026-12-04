@@ -1,9 +1,10 @@
+import {userMessage} from '@/lib/user-message';
 import {STAGING_READ_ONLY,STAGING_MESSAGE} from '@/lib/staging-readonly';
 import {NextRequest,NextResponse} from 'next/server';
 import {isConfigured,serverDb,verifyAdmin} from '@/lib/supabase';
 import {validDate} from '@/lib/monitor';
 export const dynamic='force-dynamic';
-const fail=(error:string,status=400)=>NextResponse.json({error},{status,headers:{'Cache-Control':'no-store'}});
+const fail=(error:string,status=400)=>{if(status>=500)console.error('Budget operation failed',error);return NextResponse.json({error:status>=500?'ไม่สามารถดำเนินการได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง':userMessage(error)},{status,headers:{'Cache-Control':'no-store'}});};
 export async function POST(req:NextRequest){
  if(STAGING_READ_ONLY)return NextResponse.json({error:STAGING_MESSAGE},{status:403,headers:{'Cache-Control':'no-store'}});
  const user=isConfigured()?await verifyAdmin(req.headers.get('authorization')):null;
@@ -26,6 +27,6 @@ export async function POST(req:NextRequest){
    p_confirmed_on:confirmed_on,p_reference:reference,p_note:note,
    p_reason:reason,p_actor:user.id
  });
- if(error)return fail(error.message,error.code==='23514'?422:400);
+ if(error){console.error('Budget database operation failed',error.code,error.message);return fail(error.code==='P0001'?userMessage(error.message):'ไม่สามารถทำรายการได้ กรุณาตรวจสอบข้อมูลหรือติดต่อผู้ดูแลระบบ',error.code==='23514'?422:400);}
  return NextResponse.json(data,{headers:{'Cache-Control':'no-store'}});
 }

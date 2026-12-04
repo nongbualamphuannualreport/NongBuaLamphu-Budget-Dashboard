@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {effectiveActivities,reserveSummary,coreProject,additionalProject,transferredProject} from '../lib/reallocation';
 import {buildCurrentReport} from '../lib/public-report-build';
 const a=(code:string,budget:number,id=code)=>({id,project_code:code,project_name:code,name:code,agency:'',budget,baseline_disbursed:0,baseline_date:'2026-11-10',fiscal_year:2570,source_row:code==='RESERVE'?0:10});
-test('core ten, additional P11 and transfers have distinct classification',()=>{
+test('core ten, legacy P11 and transfers have distinct classification',()=>{
  assert.equal(coreProject('P10'),true);assert.equal(coreProject('P11'),false);
- assert.equal(additionalProject('P11'),true);assert.equal(transferredProject('T01'),true);
+ assert.equal(additionalProject('P11'),false);assert.equal(transferredProject('P11'),true);assert.equal(transferredProject('T01'),true);assert.equal(additionalProject('P12'),true);
 });
 test('a transfer reallocates reserve rather than growing total budget',()=>{
  const acts=[a('P01',200000),a('P11',600000),a('RESERVE',672700),a('T01',500000,'new')];

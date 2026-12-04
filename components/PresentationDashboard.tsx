@@ -1,4 +1,5 @@
 'use client';
+import {userMessage} from '@/lib/user-message';
 import {useEffect,useState,useCallback} from 'react';
 import Link from 'next/link';
 import {ArrowLeft,Maximize,Minimize,RefreshCw,Wallet,Coins,ReceiptText,HandCoins,PiggyBank,BarChart3,CalendarDays,Landmark} from 'lucide-react';
@@ -22,7 +23,7 @@ export function PresentationDashboard(){
  const refresh=useCallback(async(signal?:AbortSignal)=>{
   setBusy(true);setError('');
   try{const r=await fetch('/api/disbursement'+(date?'?date='+encodeURIComponent(date):''),{cache:'no-store',signal});const v=await r.json();if(!r.ok||!v.report)throw Error(v.error||'ไม่พบข้อมูลในวันที่เลือก');if(!signal?.aborted){setData(v);setLoadedAt(new Date().toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}));}}
-  catch(e){if(!signal?.aborted)setError(e instanceof Error?e.message:'โหลดข้อมูลไม่สำเร็จ');}
+  catch(e){if(!signal?.aborted)setError(userMessage(e,'โหลดข้อมูลไม่สำเร็จ'));}
   finally{if(!signal?.aborted)setBusy(false);}
  },[date]);
  useEffect(()=>{const c=new AbortController();setData(null);void refresh(c.signal);return ()=>c.abort()},[refresh]);
@@ -56,9 +57,9 @@ export function PresentationDashboard(){
  const hasNegative=monthly.some(m=>m.net<0);
  return <main className={'present-page'+(full?' present-full':'')}>
   <header className="present-header"><div className="present-brand"><div className="present-mark"><Landmark size={26}/></div><div><h1>จังหวัดหนองบัวลำภู</h1><p>ระบบติดตามงบประมาณ · ปีงบประมาณ 2570</p></div></div><div className="present-tools"><Link href="/"><ArrowLeft size={17}/> <span>หน้าหลัก</span></Link><label className="present-date"><CalendarDays size={16}/><input aria-label="วันที่รายงานย้อนหลัง" type="date" value={date} max={new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date())} onChange={e=>setDate(e.target.value)}/></label>{date&&<button onClick={()=>setDate('')}>ล่าสุด</button>}<button onClick={()=>void refresh()} disabled={busy}><RefreshCw size={17}/> <span>อัปเดต</span></button><button className="present-primary" onClick={()=>void fullscreen()}>{full?<Minimize size={17}/>:<Maximize size={17}/>} <span>{full?'ออกจากเต็มจอ':'เต็มจอ'}</span></button></div></header>
-  <div className="present-title"><div><span className="present-eyebrow"><BarChart3 size={16}/> Budget Presentation</span><h2>ภาพรวมงบประมาณจังหวัดหนองบัวลำภู</h2><p>ติดตามผลการเบิกจ่าย การผูกพัน และเงินคงเหลือในภาพเดียว</p></div><div className="present-dateinfo"><strong>{r?'ข้อมูล ณ '+dateTH(r.as_of_date):'ปีงบประมาณ 2570'}</strong><span>Staging · {busy?'กำลังโหลดข้อมูล':loadedAt?'อัปเดต '+loadedAt+' น.':'รอข้อมูล'}</span></div></div>
+  <div className="present-title"><div><span className="present-eyebrow"><BarChart3 size={16}/> จอนำเสนอข้อมูล</span><h2>ภาพรวมงบประมาณจังหวัดหนองบัวลำภู</h2><p>ติดตามผลการเบิกจ่าย การผูกพัน และเงินคงเหลือในภาพเดียว</p></div><div className="present-dateinfo"><strong>{r?'ข้อมูล ณ '+dateTH(r.as_of_date):'ปีงบประมาณ 2570'}</strong><span><span className="v2-preview-only">ระบบทดลอง · </span>{busy?'กำลังโหลดข้อมูล':loadedAt?'อัปเดต '+loadedAt+' น.':'รอข้อมูล'}</span></div></div>
   {error&&<div className="present-alert" role="alert">{error}{data?' · กำลังแสดงข้อมูลที่โหลดสำเร็จครั้งก่อน':''}</div>}
-  {data?.preview&&<div className="present-alert">ข้อมูลอ้างอิง ไม่ใช่ข้อมูลล่าสุดจากฐานข้อมูล</div>}
+  {data?.preview&&<div className="present-alert">กำลังแสดงข้อมูลอ้างอิง ไม่ใช่ข้อมูลล่าสุด</div>}
   {!r?<section className="present-empty" aria-live="polite">{busy?'กำลังโหลดรายงานงบประมาณ…':'ไม่พบข้อมูลรายงาน กรุณาเลือกวันที่หรืออัปเดตอีกครั้ง'}</section>:<>
   <section className="present-metrics" aria-label="ยอดสรุปงบประมาณ">{metrics.map(({label,n,Icon},i)=><article key={label} className="present-metric" {...tipProps(metricTip(label,n))}><div className={'present-icon pi-'+i}><Icon size={22}/></div><div><span>{label}</span><strong>{money(n)}</strong><small>บาท · {pct(n,budget).toFixed(2)}%</small></div></article>)}</section>
   <section className="present-charts">

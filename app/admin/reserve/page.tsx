@@ -1,4 +1,5 @@
 'use client';
+import {userMessage} from '@/lib/user-message';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {AdminNavigation} from '@/components/AdminNavigation';
@@ -23,14 +24,14 @@ export default function ReserveAdmin(){
  const allocationDialog=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(!allocationOpen)return;const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;const oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';allocationDialog.current?.focus();const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!busy){e.preventDefault();setAllocationOpen(false);}if(e.key==='Tab'){const nodes=Array.from(allocationDialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled)')??[]);if(!nodes.length)return;const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};document.addEventListener('keydown',key);return()=>{document.body.style.overflow=oldOverflow;document.removeEventListener('keydown',key);previous?.focus();};},[allocationOpen,busy]);
  const [cancelTarget,setCancelTarget]=useState(''),[cancelDate,setCancelDate]=useState(today),[cancelReason,setCancelReason]=useState('');
- const getToken=useCallback(async()=>{if(!client)throw Error('ไม่พบการตั้งค่า Supabase');const {data}=await client.auth.getSession();if(!data.session)throw Error('กรุณาเข้าสู่ระบบก่อน');return data.session.access_token;},[client]);
+ const getToken=useCallback(async()=>{if(!client)throw Error('ไม่สามารถเชื่อมต่อระบบข้อมูลได้ กรุณาติดต่อผู้ดูแล');const {data}=await client.auth.getSession();if(!data.session)throw Error('กรุณาเข้าสู่ระบบก่อน');return data.session.access_token;},[client]);
  const reload=useCallback(async()=>{
   setBusy(true);setError('');
   try{
    const res=await fetch('/api/admin/monitor',{cache:'no-store',headers:{Authorization:'Bearer '+await getToken()}});
    const j=await res.json();if(!res.ok)throw Error(j.error||'ไม่สามารถโหลดข้อมูล');
    setActivities(j.activities??[]);setTransfers(j.transfers??[]);setEntries(j.entries??[]);setPoEntries(j.poEntries??[]);setLoaded(true);
-  }catch(e){setError(e instanceof Error?e.message:'อ่านข้อมูลไม่สำเร็จ');}finally{setBusy(false);}
+  }catch(e){setError(userMessage(e,'อ่านข้อมูลไม่สำเร็จ'));}finally{setBusy(false);}
  },[getToken]);
  useEffect(()=>{if(!client){setReady(true);return;}void client.auth.getSession().then(x=>{setSession(!!x.data.session);setReady(true)});
   const {data:{subscription}}=client.auth.onAuthStateChange((_event,s)=>setSession(!!s));return()=>subscription.unsubscribe();
@@ -52,7 +53,7 @@ export default function ReserveAdmin(){
    const j=await res.json();if(!res.ok)throw Error(j.error??'ทำรายการไม่สำเร็จ');
    await reload();if(payload.action==='allocate')setAllocationOpen(false);setSuccess(payload.action==='cancel'?'ยกเลิกการจัดสรรและคืนยอดกลับกองเงินแล้ว':'จัดสรรเงินและเพิ่มโครงการ/กิจกรรมใหม่เรียบร้อยแล้ว');
    setAmount('');setReference('');setNote('');setActivityName('');setCancelReason('');setCancelTarget('');
-  }catch(e){setError(e instanceof Error?e.message:'บันทึกไม่สำเร็จ');}finally{setBusy(false);}
+  }catch(e){setError(userMessage(e,'บันทึกไม่สำเร็จ'));}finally{setBusy(false);}
  }
  return <main className="ra-shell">
   <header className="ra-head ra-unified-head">
@@ -66,9 +67,9 @@ export default function ReserveAdmin(){
   </header>
   <div className={"ra-admin-layout"+(!session?" ra-admin-layout-login":"")}>
     {session&&<AdminNavigation active="reserve" onRefresh={()=>reload()} refreshing={busy} onLogout={async()=>{await client?.auth.signOut();setSession(false);setLoaded(false);}}/>}
-    <div className="ra-admin-main"><div className="v2-stage-notice" role="status"><strong>ระบบทดลอง Staging</strong><span>อ่านข้อมูลเพื่อทดสอบหน้าตา · ไม่บันทึกข้อมูลการเงินจริง</span></div>
+    <div className="ra-admin-main"><div className="v2-stage-notice" role="status"><strong>ระบบทดลองใช้งาน</strong><span>ดูข้อมูลได้ แต่ยังไม่สามารถบันทึกหรือแก้ไขข้อมูล</span></div>
   {session&&<div className="ra-current-view"><strong>ระบบจัดการงบประมาณ / เงินโอนเปลี่ยนแปลง</strong><p>จัดสรรเงินและติดตามผลการใช้จ่าย</p></div>}
-  {!ready?<p>กำลังตรวจสอบสิทธิ์...</p>:!session?<section className="ra-card"><h2>เข้าสู่ระบบเจ้าหน้าที่</h2><form onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{if(!client)throw Error('ไม่สามารถเชื่อมต่อระบบข้อมูลได้ กรุณาติดต่อผู้ดูแล');const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error;}catch(e){setError(e instanceof Error?e.message:'เข้าสู่ระบบไม่สำเร็จ');}finally{setBusy(false);}}}><label>อีเมล<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>รหัสผ่าน<input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy}>เข้าสู่ระบบ</button></form></section>:
+  {!ready?<p>กำลังตรวจสอบสิทธิ์...</p>:!session?<section className="ra-card"><h2>เข้าสู่ระบบเจ้าหน้าที่</h2><form onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{if(!client)throw Error('ไม่สามารถเชื่อมต่อระบบข้อมูลได้ กรุณาติดต่อผู้ดูแล');const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error;}catch(e){setError(userMessage(e,'เข้าสู่ระบบไม่สำเร็จ'));}finally{setBusy(false);}}}><label>อีเมล<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>รหัสผ่าน<input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy}>เข้าสู่ระบบ</button></form></section>:
   <>
    {error&&<p className="ra-error" role="alert">{error}</p>}{success&&<p className="ra-success" role="status">{success}</p>}
    {!loaded?<p>กำลังอ่านข้อมูลกองเงิน...</p>:<>

@@ -1,14 +1,15 @@
+import {userMessage} from '@/lib/user-message';
 import {STAGING_READ_ONLY,STAGING_MESSAGE} from '@/lib/staging-readonly';
 import {NextRequest,NextResponse} from 'next/server';
 import {isConfigured,serverDb,verifyAdmin} from '@/lib/supabase';
 export const dynamic='force-dynamic';
-const fail=(error:string,status=400)=>NextResponse.json({error},{status});
+const fail=(error:string,status=400)=>{if(status>=500)console.error('Budget operation failed',error);return NextResponse.json({error:status>=500?'ไม่สามารถดำเนินการได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง':userMessage(error)},{status,headers:{'Cache-Control':'no-store'}});};
 export async function POST(req:NextRequest){
  if(STAGING_READ_ONLY)return NextResponse.json({error:STAGING_MESSAGE},{status:403,headers:{'Cache-Control':'no-store'}});
  const user=isConfigured()?await verifyAdmin(req.headers.get('authorization')):null;
  if(!user)return fail('กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าหน้าที่ที่มีสิทธิ์',403);
  let input:Record<string,unknown>;
- try{input=await req.json();}catch{return fail('ข้อมูล JSON ไม่ถูกต้อง');}
+ try{input=await req.json();}catch{return fail('รูปแบบข้อมูลไม่ถูกต้อง');}
  const activity_id=typeof input.activity_id==='string'?input.activity_id:'';
  const po_on=typeof input.po_on==='string'?input.po_on:'';
  const amount=Number(input.amount);
@@ -24,6 +25,6 @@ export async function POST(req:NextRequest){
   p_activity_id:activity_id,p_date:po_on,p_amount:amount,p_kind:kind,
   p_reference:reference,p_note:note,p_actor:user.id
  });
- if(error)return fail(error.message,422);
+ if(error){console.error('Budget database operation failed',error.code,error.message);return fail(error.code==='P0001'?userMessage(error.message):'ไม่สามารถทำรายการได้ กรุณาตรวจสอบข้อมูลหรือติดต่อผู้ดูแลระบบ',422);}
  return NextResponse.json({ok:true,result:data},{headers:{'Cache-Control':'no-store'}});
 }

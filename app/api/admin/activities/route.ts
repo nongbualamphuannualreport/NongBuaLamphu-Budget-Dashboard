@@ -1,10 +1,11 @@
+import {userMessage} from '@/lib/user-message';
 import {STAGING_READ_ONLY,STAGING_MESSAGE} from '@/lib/staging-readonly';
 import { NextRequest, NextResponse } from 'next/server';
 import { isConfigured, serverDb, verifyAdmin } from '@/lib/supabase';
 import {validateCombinedLedger} from '@/lib/po';
 
 export const dynamic = 'force-dynamic';
-const bad = (error:string,status=400) => NextResponse.json({error},{status});
+const bad=(error:string,status=400)=>{if(status>=500)console.error('Budget operation failed',error);return NextResponse.json({error:status>=500?'ไม่สามารถดำเนินการได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง':userMessage(error)},{status,headers:{'Cache-Control':'no-store'}});};
 const requireText=(value:unknown,max:number)=>typeof value==='string'?value.trim().slice(0,max):'';
 const money=(v:unknown)=> {
   if(v===null||v===undefined||v==='')return null;
@@ -30,7 +31,7 @@ async function audit(db:ReturnType<typeof serverDb>,action:'create'|'update'|'de
     before_value:before?{entity:'master-data',record:before}:null,
     after_value:after?{entity:'master-data',record:after}:null,
   });
-  return error?'ดำเนินการสำเร็จ แต่บันทึกประวัติการแก้ไขไม่สำเร็จ: '+error.message:null;
+  if(error){console.error('Budget audit failed',error.message);return 'บันทึกข้อมูลสำเร็จ แต่ไม่สามารถบันทึกประวัติได้ กรุณาแจ้งผู้ดูแลระบบ';}return null;
 }
 export async function POST(req:NextRequest){
  if(STAGING_READ_ONLY)return NextResponse.json({error:STAGING_MESSAGE},{status:403,headers:{'Cache-Control':'no-store'}});

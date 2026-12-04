@@ -1,4 +1,5 @@
 'use client';
+import {userMessage} from '@/lib/user-message';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import type {MonitorActivity,MonitorEntry} from '@/lib/monitor';
@@ -32,7 +33,7 @@ export function TransferActivityManager({activity,allocatedOn,entries,poEntries,
  const send=async(url:string,payload:Record<string,unknown>,success:string)=>{
    setBusy(true);setError('');
    try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await getToken()},body:JSON.stringify(payload)});const json=await res.json();if(!res.ok)throw Error(json.error??'ไม่สามารถบันทึกรายการได้');await onSaved();setAction(null);setEditEntry(null);setMessage(json.warning?success+' · '+json.warning:success);}
-   catch(e){setError(e instanceof Error?e.message:'ไม่สามารถบันทึกรายการได้');}
+   catch(e){setError(userMessage(e,'ไม่สามารถบันทึกรายการได้'));}
    finally{setBusy(false);}
  };
  const onSubmit=(e:React.FormEvent<HTMLFormElement>)=>{
