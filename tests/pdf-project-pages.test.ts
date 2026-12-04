@@ -61,3 +61,8 @@ test('reduction rows appear directly beneath the affected activity, not as anoth
  if(reduction?.kind==='reduction')assert.equal(reduction.row.amount,-200);
  assert.equal(entries.filter(x=>x.kind==='project').length,2);
 });
+
+test('measured PDF pagination rejects an oversized row instead of silently clipping it',()=>{
+ const items:PdfDetailItem[]=[{kind:'activity',row:a('P01',1),ordinal:1}];
+ assert.throws(()=>paginateMeasuredPdfDetails(items,[1000],800,900),/ยาวเกินพื้นที่กระดาษ/);
+});

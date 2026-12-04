@@ -6,7 +6,7 @@ import {flushSync} from 'react-dom';
 import type {MonitorActivity,MonitorPeriod,MonitorEntry} from '@/lib/monitor';
 import {fmt} from '@/lib/monitor';
 import type {ReallocationTransfer} from '@/lib/reallocation';
-import {coreProject,transferredProject} from '@/lib/reallocation';
+import {coreProject,activeAllocatedAmount} from '@/lib/reallocation';
 import './admin-pdf-export.css';
 import {paginatePdfProjectDetails,paginateMeasuredPdfDetails,type PdfDetailItem} from '@/lib/pdf-project-pages';
 
@@ -52,7 +52,7 @@ export function AdminPdfExport({report,mode,enabled,entries,transfers}:Props){
  },[report.rows]);
  const reportProjects=projects.filter(p=>coreProject(p.code));
  const addedProjects=projects.filter(p=>p.code!=='RESERVE'&&!coreProject(p.code));
- const allocated=transfers.filter(t=>t.allocated_on<=report.asOf).reduce((n,t)=>n+Number(t.amount),0);
+ const allocated=activeAllocatedAmount(transfers,report.asOf);
  const reserveRemaining=projects.find(p=>p.code==='RESERVE')?.budget??0;
  const activities=report.rows.filter(r=>r.project_code!=='RESERVE');
  const started=reportProjects.filter(p=>p.paid>0);
@@ -66,7 +66,7 @@ export function AdminPdfExport({report,mode,enabled,entries,transfers}:Props){
  const periodReductionAmount=periodReductions.reduce((s,r)=>s+Math.abs(r.amount),0);
  const pct=report.total.budget?Math.max(0,Math.min(100,report.total.disbursed/report.total.budget*100)):0;
  const layoutKey=report.asOf+'|'+report.rows.map(r=>
-  [r.id,r.project_code,r.project_name,r.name,r.agency,r.budget,r.cumulative,r.remaining].join(':')
+  [r.id,r.project_code,r.project_name,r.name,r.agency,r.budget,r.cumulative,r.remaining,r.po,r.saving,r.available].join(':')
  ).join('|')+'|'+reductions.map(r=>[r.id,r.activity_id,r.paid_on,r.amount,r.reference,r.note].join(':')).join('|');
  const defaultPages=paginatePdfProjectDetails(projects,activities.map(a=>({
   id:a.id,project_code:a.project_code,name:a.name,agency:a.agency,
@@ -117,6 +117,11 @@ export function AdminPdfExport({report,mode,enabled,entries,transfers}:Props){
    const nodes=Array.from(root.querySelectorAll<HTMLElement>('.apdf-page'));
    const selected=kind==='summary'?nodes.slice(0,1):nodes;
    if(!selected.length)throw new Error('ไม่มีหน้ารายงาน');
+   // Do not silently export a clipped official report. Compact the summary if needed.
+   const fits=(node:HTMLElement)=>{const body=node.querySelector<HTMLElement>('.apdf-paper-body');return !!body&&body.scrollHeight<=body.clientHeight+2;};
+   selected[0].classList.remove('apdf-compact-summary');
+   if(!fits(selected[0]))selected[0].classList.add('apdf-compact-summary');
+   if(selected.some(node=>!fits(node)))throw new Error('เนื้อหารายงานยาวเกินพื้นที่กระดาษ กรุณาติดต่อผู้ดูแลระบบเพื่อปรับรูปแบบรายงาน');
    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
    for(let i=0;i<selected.length;i++){
     const canvas=await html2canvas(selected[i],{
@@ -134,7 +139,7 @@ export function AdminPdfExport({report,mode,enabled,entries,transfers}:Props){
    setStatus('สร้างไฟล์ PDF สำเร็จ · '+selected.length+' หน้า');
   }catch(e){
    setStatus(''+(userMessage(e,'โปรดลองเปิดหลังบ้านใน Chrome หรือ Safari')));
-  }finally{setGenerating(null);}
+  }finally{sheets.current?.querySelector('.apdf-page')?.classList.remove('apdf-compact-summary');setGenerating(null);}
  }
  const created=today();
  return <section className="mon-box apdf-controls mon-noprint">
@@ -233,6 +238,7 @@ export function AdminPdfExport({report,mode,enabled,entries,transfers}:Props){
                 {item.row.agency&&<small>{item.row.agency}</small>}
                 {(report.rows.find(a=>a.id===item.row.id)?.po??0)>0&&
                   <small>PO คงค้าง {fmt(report.rows.find(a=>a.id===item.row.id)?.po??0)} บาท</small>}
+                {(report.rows.find(a=>a.id===item.row.id)?.saving??0)>0&&<small>เงินเหลือจ่าย {fmt(report.rows.find(a=>a.id===item.row.id)?.saving??0)} บาท</small>}
               </div>
             </div>
             <div className="apdf-detail-figures">

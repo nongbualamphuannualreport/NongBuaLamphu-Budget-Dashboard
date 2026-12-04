@@ -68,6 +68,7 @@ export function paginateMeasuredPdfDetails(
     || item.kind==='activity'&&next?.kind==='reduction') ? heights[i+1] : 0;
   const need=h+(firstChild>0&&h+firstChild<=capacity?firstChild:0);
   if(pages[pages.length-1].length&&used+need>capacity)newPage();
+  if(h>capacity)throw Error('รายการในรายงานยาวเกินพื้นที่กระดาษ กรุณาติดต่อผู้ดูแลระบบ');
   pages[pages.length-1].push(item);used+=h;
  }
  return pages.filter(page=>page.length);

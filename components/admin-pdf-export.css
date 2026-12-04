@@ -174,3 +174,11 @@
 .apdf-reduction-line .apdf-detail-figures b{
   color:var(--nb-heading);font-size:11px;font-weight:800;
 }
+
+/* Keep the one-page summary legible when additional financial notes are present. */
+.apdf-compact-summary .apdf-hero{min-height:0;padding:20px 24px}
+.apdf-compact-summary .apdf-hero h1{margin-top:9px;font-size:28px}
+.apdf-compact-summary .apdf-section-heading{margin-top:10px;margin-bottom:5px}
+.apdf-compact-summary .apdf-feature{min-height:0;padding:6px 0}
+.apdf-compact-summary .apdf-overview>div{min-height:0;padding:6px}
+.apdf-compact-summary .apdf-po-summary,.apdf-compact-summary .apdf-reserve-note,.apdf-compact-summary .apdf-reduction-summary{margin-top:7px;margin-bottom:7px;padding-top:7px;padding-bottom:7px}
