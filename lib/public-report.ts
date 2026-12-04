@@ -7,7 +7,7 @@ import {buildCurrentReport} from '@/lib/public-report-build';
 import {effectiveActivities,type ReallocationTransfer} from '@/lib/reallocation';
 import seed from '@/data/disbursement-latest.json';
 
-export type PublicReportResult={report:DisbursementReport|null;preview:boolean};
+export type PublicReportResult={report:DisbursementReport|null;preview:boolean;monthly?:{month:string;net:number}[];opening?:number};
 const todayInBangkok=()=>{
  const parts=new Intl.DateTimeFormat('en-GB',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Bangkok'}).formatToParts(new Date());
  const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));
@@ -72,5 +72,11 @@ export async function getPublicReport(cutoff:string):Promise<PublicReportResult>
  const effective=effectiveActivities(data as MonitorActivity[],
   (transfersResult.data??[]) as Pick<ReallocationTransfer,'activity_id'|'allocated_on'|'amount'|'cancelled_on'>[],asOf);
  const report=buildCurrentReport(effective,entries,asOf,poEntries,(savingsResult.data??[]) as {activity_id:string;amount:number;confirmed_on:string}[]);
- return {report,preview:false};
+ // Monthly net movements only: the imported opening balance has no daily breakdown.
+ const ids=new Set(effective.map(a=>a.id));
+ const opening=Math.round(effective.reduce((sum,a)=>sum+(a.baseline_date<=asOf?Number(a.baseline_disbursed):0),0)*100)/100;
+ const months=new Map<string,number>();
+ for(const e of entries){if(!ids.has(e.activity_id)||e.paid_on>asOf)continue;const month=e.paid_on.slice(0,7);months.set(month,Math.round(((months.get(month)??0)+Number(e.amount))*100)/100);}
+ const monthly=[...months].sort(([a],[b])=>a.localeCompare(b)).map(([month,net])=>({month,net}));
+ return {report,preview:false,monthly,opening};
 }

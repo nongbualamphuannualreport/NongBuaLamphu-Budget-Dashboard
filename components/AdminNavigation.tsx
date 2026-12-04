@@ -99,7 +99,7 @@ export function AdminNavigation({active,onSelect,onLogout,onRefresh,refreshing=f
             aria-current={selected?'page':undefined} onClick={()=>{onSelect(id);close();}}>{contents}</button>;
         })}
       </section>)}
-      <div className="an-outbound"><Link href="/" onClick={close}><ExternalLink size={17}/> ดูเว็บไซต์สาธารณะ</Link></div>
+      <div className="an-outbound"><Link href="/presentation" onClick={close}><LayoutDashboard size={17}/> จอนำเสนอผู้บริหาร</Link><Link href="/" onClick={close}><ExternalLink size={17}/> ดูเว็บไซต์สาธารณะ</Link></div>
       <div className="an-desktop-tools">
         <span>บัญชีผู้ใช้</span>
         <button type="button" onClick={refresh} disabled={refreshing}><RefreshCw size={17}/> แสดงข้อมูลล่าสุด</button>
