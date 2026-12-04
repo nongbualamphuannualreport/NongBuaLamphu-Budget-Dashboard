@@ -66,7 +66,7 @@ export default function ReserveAdmin(){
   </header>
   <div className={"ra-admin-layout"+(!session?" ra-admin-layout-login":"")}>
     {session&&<AdminNavigation active="reserve" onRefresh={()=>reload()} refreshing={busy} onLogout={async()=>{await client?.auth.signOut();setSession(false);setLoaded(false);}}/>}
-    <div className="ra-admin-main">
+    <div className="ra-admin-main"><div className="v2-stage-notice" role="status"><strong>ระบบทดลอง Staging</strong><span>อ่านข้อมูลเพื่อทดสอบหน้าตา · ไม่บันทึกข้อมูลการเงินจริง</span></div>
   {session&&<div className="ra-current-view"><strong>ระบบจัดการงบประมาณ / เงินโอนเปลี่ยนแปลง</strong><p>จัดสรรเงินและติดตามผลการใช้จ่าย</p></div>}
   {!ready?<p>กำลังตรวจสอบสิทธิ์...</p>:!session?<section className="ra-card"><h2>เข้าสู่ระบบเจ้าหน้าที่</h2><form onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{if(!client)throw Error('ไม่สามารถเชื่อมต่อระบบข้อมูลได้ กรุณาติดต่อผู้ดูแล');const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error;}catch(e){setError(e instanceof Error?e.message:'เข้าสู่ระบบไม่สำเร็จ');}finally{setBusy(false);}}}><label>อีเมล<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>รหัสผ่าน<input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy}>เข้าสู่ระบบ</button></form></section>:
   <>

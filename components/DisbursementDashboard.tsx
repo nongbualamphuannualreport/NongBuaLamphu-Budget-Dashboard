@@ -52,7 +52,7 @@ export function DisbursementDashboard(){
   const shownSavings=savingsRows.filter(r=>[r.activity,r.agency,r.project_code,report?.projects.find(p=>p.code===r.project_code)?.name].some(v=>String(v??'').toLowerCase().includes(search.toLowerCase())));
   const active=report?.projects.filter(p=>/^P(0[1-9]|10)$/.test(String(p.code))&&p.disbursed>0).length??0;
 
-  const navItems=[{id:'overview' as const,label:'แดชบอร์ด',Icon:LayoutDashboard},{id:'projects' as const,label:'โครงการหลัก 10 โครงการ',Icon:FolderTree},{id:'activities' as const,label:'กิจกรรมย่อย',Icon:ListTree},{id:'extras' as const,label:'โครงการที่เพิ่มภายหลัง',Icon:FolderPlus}];
+  const navItems=[{id:'overview' as const,label:'ภาพรวมงบประมาณ',Icon:LayoutDashboard},{id:'projects' as const,label:'โครงการหลัก 10 โครงการ',Icon:FolderTree},{id:'activities' as const,label:'กิจกรรมย่อย',Icon:ListTree},{id:'extras' as const,label:'โครงการที่เพิ่มภายหลัง',Icon:FolderPlus}];
   return <main className="ds-wrap">
     <div className={'ds-screen ds-shell'+(menuCollapsed?' ds-shell-collapsed':'')}>
       {menuOpen&&<button className="ds-sidebar-backdrop" aria-label="ปิดเมนู" onClick={()=>setMenuOpen(false)}/>}
@@ -67,11 +67,11 @@ export function DisbursementDashboard(){
         <Link className="ds-sidebar-link" href="/admin"><LockKeyhole size={19}/><span>ระบบสำหรับเจ้าหน้าที่</span></Link>
       </aside>
       <div className="ds-shell-main">
-      <header className="ds-top"><div className="ds-top-inner"><div className="ds-menu-controls"><button type="button" className="ds-menu-mobile" aria-label="เปิดเมนูด้านซ้าย" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)}><Menu size={21}/></button></div>
+      <header className="ds-top"><div className="ds-top-inner"><div className="ds-menu-controls"><button type="button" className="ds-menu-mobile" aria-label="เปิดเมนูด้านซ้าย" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)}><Menu size={21}/><span>เมนู</span></button></div>
         <div className="ds-brand"><span className="ds-mark">นภ</span><div><strong>รายงานผลการเบิกจ่ายงบประมาณ</strong><small>จังหวัดหนองบัวลำภู · ปีงบประมาณ พ.ศ. 2570</small></div></div>
         <nav><Link href="/admin"><LockKeyhole size={15}/> เข้าสู่ระบบเจ้าหน้าที่</Link></nav>
       </div></header>
-      <div className="ds-content">
+      <div className="ds-content"><div className="v2-stage-notice" role="status"><strong>ระบบทดลอง Staging</strong><span>อ่านข้อมูลเพื่อทดสอบหน้าตา · ไม่บันทึกข้อมูลการเงินจริง</span></div>
         {view==='overview'&&<section className="ds-hero">
           <div className="ds-hero-text"><div className="ds-kicker"><span/> รายงานงบประมาณจังหวัด ประจำปีงบประมาณ พ.ศ. 2570</div><h1>รายงานผลการเบิกจ่ายงบประมาณ<br/><em>จังหวัดหนองบัวลำภู</em></h1>
             <p>สรุปวงเงินงบประมาณ ผลการเบิกจ่ายสะสม และยอดคงเหลือ พร้อมรายละเอียดจำแนกตามโครงการและกิจกรรมย่อย</p>
@@ -94,7 +94,7 @@ export function DisbursementDashboard(){
             <article className="ds-kpi"><span>เงินเหลือจ่ายจากโครงการ</span><strong>{moneyTH(report.totals.savings??0)}</strong><small>บาท · {savingsRows.length} กิจกรรม</small><button type="button" className="ds-savings-link" onClick={()=>selectView('savings')}>ดูที่มาของเงินเหลือจ่าย <ChevronRight size={17}/></button></article>
             <Metric label="อัตราการเบิกจ่าย" value={percentTH(report.totals.disbursed,report.totals.budget)+'%'} sub="ของงบประมาณรวม" tone="accent"/>
           </section>
-          <div className="ds-analysis-grid">
+          <section className="v2-quick-panel" aria-label="เลือกดูรายละเอียด"><h2>เลือกดูรายละเอียด</h2><div className="v2-quick-grid"><button type="button" onClick={()=>selectView('projects')}><FolderTree size={22}/><span><strong>โครงการและกิจกรรม</strong><small>{totalProjects} โครงการหลัก · {report.activities.length} กิจกรรม</small></span><ChevronRight size={18}/></button><button type="button" onClick={()=>selectView('savings')}><PiggyBank size={22}/><span><strong>เงินเหลือจ่ายจากโครงการ</strong><small>{moneyTH(report.totals.savings??0)} บาท · ดูที่มาของเงิน</small></span><ChevronRight size={18}/></button><Link href="/reserve"><Wallet size={22}/><span><strong>เงินโอนเปลี่ยนแปลง</strong><small>ดูการจัดสรรและยอดที่ยังไม่จัดสรร</small></span><ChevronRight size={18}/></Link></div></section><div className="ds-analysis-grid">
             <section className="ds-panel ds-progress"><div className="ds-panel-head"><div><span className="ds-overline">ความก้าวหน้าการใช้จ่ายงบประมาณ</span><h2>ความก้าวหน้าการเบิกจ่าย</h2></div><span className="ds-mini-tag">ข้อมูลสะสม</span></div>
               <strong>{percentTH(report.totals.disbursed,report.totals.budget)}%</strong>
               <div className="ds-track"><i style={{width:pct(report.totals.disbursed,report.totals.budget)+'%'}}/></div>
@@ -119,7 +119,7 @@ export function DisbursementDashboard(){
             <p className="ds-footnote">ข้อมูล ณ {thaiDate(report.as_of_date)}</p>
           </section>}
         </>}
-        <footer className="ds-footer"><span>© จังหวัดหนองบัวลำภู · ระบบรายงานผลการเบิกจ่ายปีงบประมาณ พ.ศ. 2570</span><span>ข้อมูลจำแนกตามโครงการและกิจกรรม</span></footer>
+        <nav className="v2-bottom-nav" aria-label="เมนูลัดมือถือ"><button className={view==='overview'?'v2-current':''} onClick={()=>selectView('overview')}><LayoutDashboard size={21}/><span>ภาพรวม</span></button><button className={['projects','activities','extras'].includes(view)?'v2-current':''} onClick={()=>selectView('projects')}><FolderTree size={21}/><span>โครงการ</span></button><button className={view==='savings'?'v2-current':''} onClick={()=>selectView('savings')}><PiggyBank size={21}/><span>เหลือจ่าย</span></button><button onClick={()=>setMenuOpen(true)}><Menu size={21}/><span>เพิ่มเติม</span></button></nav><footer className="ds-footer"><span>© จังหวัดหนองบัวลำภู · ระบบรายงานผลการเบิกจ่ายปีงบประมาณ พ.ศ. 2570</span><span>ข้อมูลจำแนกตามโครงการและกิจกรรม</span></footer>
       </div>
       </div>
     </div>

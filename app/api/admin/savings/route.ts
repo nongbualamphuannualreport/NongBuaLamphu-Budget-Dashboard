@@ -1,9 +1,11 @@
+import {STAGING_READ_ONLY,STAGING_MESSAGE} from '@/lib/staging-readonly';
 import {NextRequest,NextResponse} from 'next/server';
 import {isConfigured,serverDb,verifyAdmin} from '@/lib/supabase';
 import {validDate} from '@/lib/monitor';
 export const dynamic='force-dynamic';
 const fail=(error:string,status=400)=>NextResponse.json({error},{status,headers:{'Cache-Control':'no-store'}});
 export async function POST(req:NextRequest){
+ if(STAGING_READ_ONLY)return NextResponse.json({error:STAGING_MESSAGE},{status:403,headers:{'Cache-Control':'no-store'}});
  const user=isConfigured()?await verifyAdmin(req.headers.get('authorization')):null;
  if(!user)return fail('กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าหน้าที่ที่มีสิทธิ์',403);
  let input:Record<string,unknown>;

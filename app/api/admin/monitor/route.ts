@@ -1,3 +1,4 @@
+import {STAGING_READ_ONLY,STAGING_MESSAGE} from '@/lib/staging-readonly';
 import {NextRequest,NextResponse} from 'next/server';
 import {isConfigured,serverDb,verifyAdmin} from '@/lib/supabase';
 import {validDate,validateNetLedger,type MonitorEntry,type MonitorActivity} from '@/lib/monitor';
@@ -37,6 +38,7 @@ export async function GET(req:NextRequest){
   }catch(err){return bad(err instanceof Error?err.message:'อ่านข้อมูลไม่สำเร็จ',500);}
 }
 export async function POST(req:NextRequest){
+ if(STAGING_READ_ONLY)return NextResponse.json({error:STAGING_MESSAGE},{status:403,headers:{'Cache-Control':'no-store'}});
   const user=await authorize(req);if(!user)return unauthorized();
   const db=serverDb();let p:Record<string,unknown>;
   try{p=await req.json();}catch{return bad('ข้อมูล JSON ไม่ถูกต้อง');}

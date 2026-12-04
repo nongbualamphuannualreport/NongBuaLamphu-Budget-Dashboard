@@ -64,7 +64,7 @@ export async function getPublicReport(cutoff:string):Promise<PublicReportResult>
  if(asOf<'2026-11-10')return {report:null,preview:false};
  const [entries,poEntries,transfersResult,savingsResult]=await Promise.all([
   readEntries(asOf),readPoEntries(asOf),
-  db.from('monitor_reallocation_transfers').select('activity_id,allocated_on,amount,cancelled_on').lte('allocated_on',asOf).order('allocated_on').limit(1000),
+  db.from('monitor_reallocation_transfers').select('activity_id,allocated_on,amount,cancelled_on').order('allocated_on').limit(1000),
   db.from('monitor_project_savings').select('activity_id,amount,confirmed_on').lte('confirmed_on',asOf).limit(1000)
  ]);
  if(transfersResult.error)throw Error('อ่านการจัดสรรเงินโอนเปลี่ยนแปลงไม่สำเร็จ: '+transfersResult.error.message);

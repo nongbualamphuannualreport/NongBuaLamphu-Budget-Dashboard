@@ -28,3 +28,13 @@ test('two allocated projects cannot silently consume reserve twice in the report
  assert.equal(effective.reduce((n,x)=>n+x.budget,0),672700);
  assert.equal(reserveSummary(acts,ts,'2026-11-14').remaining,0);
 });
+
+test('future allocated or cancelled P11 must not inflate historical total',()=>{
+ const acts=[a('P01',52000080),a('RESERVE',672700),a('P11',600000,'p11')];
+ const ts=[{activity_id:'p11',allocated_on:'2026-11-13',amount:600000,cancelled_on:'2026-11-13'}];
+ for(const date of ['2026-11-10','2026-11-12','2026-11-13','2026-12-04']){
+  const effective=effectiveActivities(acts,ts,date);
+  assert.equal(effective.some(x=>x.id==='p11'),false);
+  assert.equal(effective.reduce((n,x)=>n+x.budget,0),52672780);
+ }
+});

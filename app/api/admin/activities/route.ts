@@ -1,3 +1,4 @@
+import {STAGING_READ_ONLY,STAGING_MESSAGE} from '@/lib/staging-readonly';
 import { NextRequest, NextResponse } from 'next/server';
 import { isConfigured, serverDb, verifyAdmin } from '@/lib/supabase';
 import {validateCombinedLedger} from '@/lib/po';
@@ -32,6 +33,7 @@ async function audit(db:ReturnType<typeof serverDb>,action:'create'|'update'|'de
   return error?'ดำเนินการสำเร็จ แต่บันทึกประวัติการแก้ไขไม่สำเร็จ: '+error.message:null;
 }
 export async function POST(req:NextRequest){
+ if(STAGING_READ_ONLY)return NextResponse.json({error:STAGING_MESSAGE},{status:403,headers:{'Cache-Control':'no-store'}});
   const user=isConfigured()?await verifyAdmin(req.headers.get('authorization')):null;
   if(!user)return bad('กรุณาเข้าสู่ระบบด้วยบัญชีเจ้าหน้าที่ที่มีสิทธิ์',403);
   let p:Record<string,unknown>;
