@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { DisbursementReport, DisbursementRow } from '@/lib/disbursement';
 import { moneyTH, percentTH } from '@/lib/disbursement';
-import { BarChart3, CalendarDays, LockKeyhole, RefreshCw, Search, Menu, X, PanelLeftClose, PanelLeftOpen, LayoutDashboard, FolderTree, ListTree, FolderPlus, Wallet } from 'lucide-react';
+import { BarChart3, CalendarDays, LockKeyhole, RefreshCw, Search, Menu, X, PanelLeftClose, PanelLeftOpen, LayoutDashboard, FolderTree, ListTree, FolderPlus, Wallet, PiggyBank, ChevronRight } from 'lucide-react';
 
 import { ProjectHierarchy } from './ProjectHierarchy';
 
@@ -27,10 +27,10 @@ export function DisbursementDashboard(){
   const [preview,setPreview] = useState(false);
   const [error,setError] = useState('');
   const [search,setSearch] = useState('');
-  const [view,setView] = useState<'overview'|'projects'|'activities'|'extras'>('overview');
+  const [view,setView] = useState<'overview'|'projects'|'activities'|'extras'|'savings'>('overview');
   const [menuOpen,setMenuOpen] = useState(false);
   const [menuCollapsed,setMenuCollapsed] = useState(false);
-  useEffect(()=>{const value=new URLSearchParams(window.location.search).get('view');if(value==='reports'){const url=new URL(window.location.href);url.searchParams.set('view','overview');window.history.replaceState(null,'',url.pathname+url.search+url.hash);}else if(value&&(['overview','projects','activities','extras'] as string[]).includes(value))setView(value as typeof view);},[]);
+  useEffect(()=>{const value=new URLSearchParams(window.location.search).get('view');if(value==='reports'){const url=new URL(window.location.href);url.searchParams.set('view','overview');window.history.replaceState(null,'',url.pathname+url.search+url.hash);}else if(value&&(['overview','projects','activities','extras','savings'] as string[]).includes(value))setView(value as typeof view);},[]);
   const selectView=(next:typeof view)=>{setView(next);setSearch('');setMenuOpen(false);const url=new URL(window.location.href);url.searchParams.set('view',next);window.history.replaceState(null,'',url.pathname+url.search+url.hash);window.scrollTo({top:0,behavior:'smooth'});};
   const [date,setDate] = useState('');
   const [reload,setReload] = useState(0);
@@ -48,6 +48,8 @@ export function DisbursementDashboard(){
   ),[report,view,search]);
   const totalProjects=report?.projects.filter(p=>/^P(0[1-9]|10)$/.test(String(p.code))).length??0;
   const extraProjects=report?.projects.filter(p=>p.code!=='RESERVE'&&!/^P(0[1-9]|10)$/.test(String(p.code))).length??0;
+  const savingsRows=(report?.activities??[]).filter(r=>Number(r.savings??0)>0);
+  const shownSavings=savingsRows.filter(r=>[r.activity,r.agency,r.project_code,report?.projects.find(p=>p.code===r.project_code)?.name].some(v=>String(v??'').toLowerCase().includes(search.toLowerCase())));
   const active=report?.projects.filter(p=>/^P(0[1-9]|10)$/.test(String(p.code))&&p.disbursed>0).length??0;
 
   const navItems=[{id:'overview' as const,label:'แดชบอร์ด',Icon:LayoutDashboard},{id:'projects' as const,label:'โครงการหลัก 10 โครงการ',Icon:FolderTree},{id:'activities' as const,label:'กิจกรรมย่อย',Icon:ListTree},{id:'extras' as const,label:'โครงการที่เพิ่มภายหลัง',Icon:FolderPlus}];
@@ -58,7 +60,8 @@ export function DisbursementDashboard(){
         <div className="ds-sidebar-head"><span className="ds-mark">นภ</span><div className="ds-sidebar-brand"><strong>รายงานงบประมาณ</strong><small>ปีงบประมาณ พ.ศ. 2570</small></div><button type="button" className="ds-sidebar-collapse" onClick={()=>setMenuCollapsed(v=>!v)} aria-label={menuCollapsed?"ขยายเมนูด้านซ้าย":"ย่อเมนูด้านซ้าย"} title={menuCollapsed?"ขยายเมนู":"ย่อเมนู"} aria-expanded={!menuCollapsed}>{menuCollapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button><button type="button" className="ds-sidebar-close" onClick={()=>setMenuOpen(false)} aria-label="ปิดเมนู"><X size={19}/></button></div>
         <div className="ds-sidebar-group">ภาพรวมและโครงการ</div>
         {navItems.slice(0,4).map(({id,label,Icon})=><button key={id} className={'ds-sidebar-link'+(view===id?' active':'')} onClick={()=>selectView(id)} aria-current={view===id?'page':undefined} title={label}><Icon size={19}/><span>{label}</span></button>)}
-        <div className="ds-sidebar-group">บริหารเงินโอนเปลี่ยนแปลง</div>
+        <div className="ds-sidebar-group">เงินเหลือจ่ายและเงินโอน</div>
+        <button type="button" className={'ds-sidebar-link'+(view==='savings'?' active':'')} aria-current={view==='savings'?'page':undefined} title="เงินเหลือจ่ายจากโครงการ" onClick={()=>selectView('savings')}><PiggyBank size={19}/><span>เงินเหลือจ่ายจากโครงการ</span></button>
         <Link className="ds-sidebar-link" href="/reserve"><Wallet size={19}/><span>เงินคงเหลือจากการโอนเปลี่ยนแปลง</span></Link>
         <div className="ds-sidebar-group">สำหรับเจ้าหน้าที่</div>
         <Link className="ds-sidebar-link" href="/admin"><LockKeyhole size={19}/><span>ระบบสำหรับเจ้าหน้าที่</span></Link>
@@ -76,7 +79,7 @@ export function DisbursementDashboard(){
           </div>
           <div className="ds-hero-total"><span>งบประมาณปี 2570</span><strong>{report?moneyTH(report.totals.budget):'—'}</strong><small>บาท · {totalProjects} โครงการ</small><div className="ds-hero-ring"/></div>
         </section>}
-        <div className="ds-section-title"><span>รายงานประจำปีงบประมาณ พ.ศ. 2570</span><h2>{navItems.find(item=>item.id===view)?.label}</h2><p>{view==='overview'?'ภาพรวมสถานะและผลการเบิกจ่าย':view==='projects'?'เฉพาะ 10 โครงการหลักตามบัญชีงบประมาณ':view==='activities'?'ค้นหาและตรวจสอบกิจกรรมย่อยทุกโครงการ':'โครงการที่ได้รับจัดสรรเพิ่มเติม'}</p></div>
+        <div className="ds-section-title"><span>รายงานประจำปีงบประมาณ พ.ศ. 2570</span><h2>{view==='savings'?'เงินเหลือจ่ายจากโครงการ':navItems.find(item=>item.id===view)?.label}</h2><p>{view==='overview'?'ภาพรวมสถานะและผลการเบิกจ่าย':view==='projects'?'เฉพาะ 10 โครงการหลักตามบัญชีงบประมาณ':view==='activities'?'ค้นหาและตรวจสอบกิจกรรมย่อยทุกโครงการ':view==='savings'?'ตรวจสอบที่มาของเงินเหลือจ่ายตามโครงการและหน่วยดำเนินการ':'โครงการที่ได้รับจัดสรรเพิ่มเติม'}</p></div>
         <div className="ds-toolbar">
           <div className="ds-view-controls"><label>ช่วงข้อมูล <select aria-label="เลือกช่วงรายงาน" value={date?'history':'latest'} onChange={e=>{if(e.target.value==='latest')setDate('');else if(!date&&report)setDate(report.as_of_date);}}><option value="latest">ข้อมูลล่าสุด</option><option value="history">ข้อมูลย้อนหลัง</option></select></label>
             {date&&<label>ข้อมูล ณ หรือก่อน <input aria-label="วันที่ย้อนหลัง" type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>}
@@ -88,7 +91,7 @@ export function DisbursementDashboard(){
             <Metric label="ยอดผูกพัน (PO)" value={moneyTH(report.totals.po)} sub="บาท · ยอดผูกพันตามสัญญา"/>
             <Metric label="เบิกจ่ายสะสม" value={moneyTH(report.totals.disbursed)} sub="บาท" tone="blue"/>
             <Metric label="คงเหลือที่ใช้ได้" value={moneyTH(report.totals.available??(report.totals.remaining-report.totals.po-(report.totals.savings??0)))} sub="บาท · หลังหัก PO และเงินเหลือจ่าย"/>
-            <Metric label="เงินเหลือจ่ายจากโครงการ" value={moneyTH(report.totals.savings??0)} sub={'บาท · ยอดก่อนหักเงินเหลือจ่าย '+moneyTH(report.totals.remaining)}/>
+            <article className="ds-kpi"><span>เงินเหลือจ่ายจากโครงการ</span><strong>{moneyTH(report.totals.savings??0)}</strong><small>บาท · {savingsRows.length} กิจกรรม</small><button type="button" className="ds-savings-link" onClick={()=>selectView('savings')}>ดูที่มาของเงินเหลือจ่าย <ChevronRight size={17}/></button></article>
             <Metric label="อัตราการเบิกจ่าย" value={percentTH(report.totals.disbursed,report.totals.budget)+'%'} sub="ของงบประมาณรวม" tone="accent"/>
           </section>
           <div className="ds-analysis-grid">
@@ -103,6 +106,14 @@ export function DisbursementDashboard(){
             </section>
           </div>
           </>}
+          {view==='savings'&&<section className="ds-panel ds-savings-report">
+            <div className="ds-savings-head"><div><h2>รายละเอียดเงินเหลือจ่ายที่ยืนยันแล้ว</h2><p>แสดงเฉพาะกิจกรรมที่มีการบันทึกเงินเหลือจ่าย ไม่ใช่เงินโอนเปลี่ยนแปลง</p></div><div className="ds-savings-total"><small>เงินเหลือจ่ายรวม</small><strong>{moneyTH(report.totals.savings??0)} บาท</strong><small>{savingsRows.length} กิจกรรม · {new Set(savingsRows.map(r=>r.project_code)).size} โครงการ</small></div></div>
+            <label className="ds-search"><Search size={17}/><input aria-label="ค้นหาที่มาของเงินเหลือจ่าย" placeholder="ค้นหาโครงการ / กิจกรรม / หน่วยงาน" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+            <div className="ds-savings-list">{shownSavings.length===0?<p>{preview?'ข้อมูลอ้างอิงยังไม่มีรายละเอียดเงินเหลือจ่าย':search?'ไม่พบรายการที่ตรงกับคำค้นหา':'ยังไม่มีรายการเงินเหลือจ่ายในช่วงที่เลือก'}</p>:shownSavings.map((r,i)=><article className="ds-saving-row" key={r.code??i}>
+              <span className="ds-saving-project">{r.project_code} · {report.projects.find(p=>p.code===r.project_code)?.name??'ไม่ระบุชื่อโครงการ'}</span><h3>{r.activity??r.name}</h3><small className="ds-saving-agency">หน่วยดำเนินการ: {r.agency||'ไม่ระบุ'}</small>
+              <dl className="ds-saving-numbers">{[['งบประมาณ',r.budget],['เบิกจ่ายสะสม',r.disbursed],['ยอดผูกพัน (PO)',r.po],['คงเหลือก่อนหัก',r.remaining],['เงินเหลือจ่าย',r.savings??0],['คงเหลือที่ใช้ได้',r.available??(r.remaining-r.po-(r.savings??0))]].map(([label,value])=><div key={String(label)} className={label==='เงินเหลือจ่าย'?'ds-saving-amount':''}><dt>{label}</dt><dd>{moneyTH(Number(value))} บาท</dd></div>)}</dl>
+            </article>)}</div><p className="ds-savings-footer">ข้อมูล ณ {thaiDate(report.as_of_date)} · เงินเหลือจ่ายเป็นส่วนหนึ่งของงบที่ยังไม่เบิกจ่าย ไม่ใช่งบประมาณเพิ่มเติม</p>
+          </section>}
           {(view==='projects'||view==='activities'||view==='extras')&&<section className="ds-panel ds-details"><div className="ds-section-head"><div><span className="ds-overline">รายละเอียดผลการเบิกจ่าย</span><h2>{view==='projects'?'รายละเอียด 10 โครงการหลัก':view==='extras'?'โครงการเพิ่มเติมนอกบัญชีหลัก':'ผลการเบิกจ่ายรายกิจกรรมย่อย'}</h2><p>รายละเอียดงบประมาณและผลการดำเนินงาน · <Link href="/reserve">ดูเงินโอนเปลี่ยนแปลง</Link></p></div><div className="ds-controls"><label className="ds-search"><Search size={15}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="ค้นหาโครงการ / กิจกรรม / หน่วยงาน"/></label></div></div>
             {view==='projects'?<ProjectHierarchy report={report} search={search} mode="core"/>:view==='extras'?<ProjectHierarchy report={report} search={search} mode="extras"/>:<div className="ds-table-wrap"><table className="ds-table"><thead><tr><th>ลำดับ</th><th>กิจกรรม / หน่วยดำเนินการ</th><th>งบประมาณ (บาท)</th><th>PO (บาท)</th><th>เบิกจ่ายแล้ว (บาท)</th><th>คงเหลือที่ใช้ได้ (บาท)</th><th>ร้อยละ</th></tr></thead><tbody>{filtered.map((p:DisbursementRow,i:number)=><tr key={p.code??p.activity??i}><td>{String(i+1).padStart(2,'0')}</td><td><b>{p.name??p.activity}</b><small>{p.agency??(p.project_code??p.code??'')}</small></td><td>{moneyTH(p.budget)}</td><td className="ds-po">{moneyTH(p.po)}</td><td className="ds-paid">{moneyTH(p.disbursed)}</td><td><b>{moneyTH(p.available??(p.remaining-p.po-(p.savings??0)))}</b>{(p.savings??0)>0&&<small>ก่อนหักเงินเหลือจ่าย {moneyTH(p.remaining)} บาท</small>}</td><td><div className="ds-percent"><i style={{width:pct(p.disbursed,p.budget)+'%'}}/></div>{percentTH(p.disbursed,p.budget)}%</td></tr>)}</tbody></table></div>}
             <p className="ds-footnote">ข้อมูล ณ {thaiDate(report.as_of_date)}</p>
